@@ -102,10 +102,11 @@ function fbpi_render_children_on_single() {
                 <tr>
                     <th style="width:11%">Cod.</th>
                     <th style="width:16%">Codice Barra</th>
-                    <th style="width:10%;text-align:center">Conf.</th>
-                    <th style="width:10%;text-align:center">Box</th>
+                    <th style="width:8%;text-align:center">Conf.</th>
+                    <th style="width:8%;text-align:center">Box</th>
                     <th style="text-align:center">Riferimento</th>
                     <th style="width:13%;text-align:center">Prezzo</th>
+                    <th style="width:10%;text-align:center">Disp.</th>
                     <th style="width:20%;text-align:center">Aggiungi</th>
                 </tr>
             </thead>
@@ -134,6 +135,11 @@ function fbpi_render_children_on_single() {
                 $price_html = $_lp->get_price_html();
                 if ( empty( $price_html ) ) $price_html = '–';
 
+                $stock_qty_display = $stock_qty;
+                if ( $stock_qty_display === null || $stock_qty_display === '' ) {
+                    $stock_qty_display = $tiene_stock_fisico ? 'Disponibile' : '0';
+                }
+
                 $cart_url  = esc_url( $_lp->add_to_cart_url() );
                 $btn_class = ( $tiene_stock_fisico && $can_buy ) ? 'fb2b-btn' : 'fb2b-btn-ordinabile';
             ?>
@@ -147,6 +153,9 @@ function fbpi_render_children_on_single() {
                 </td>
                 <td style="text-align:center">
                     <span class="fbpi-price"><?php echo $price_html; ?></span>
+                </td>
+                <td class="fbpi-custom-field" style="text-align:center;font-weight:600;color:#1a2332">
+                    <?php echo esc_html( $stock_qty_display ); ?>
                 </td>
                 <td style="text-align:center">
                     <?php if ( $tiene_stock_fisico && $can_buy || $is_backorder || $can_buy_oos ) : ?>
