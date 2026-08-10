@@ -237,33 +237,49 @@ function fbpi_styles() {
 add_action( 'wp_footer', 'fbpi_qty_script' );
 if ( ! function_exists( 'fbpi_qty_script' ) ) {
 function fbpi_qty_script() {
+    if ( ! is_product() ) return;
     ?>
     <script>
     jQuery(function($){
-        // Stepper +/-
-        $(document).on('click','.fb2b-step-btn',function(){
+        // Stepper +/-, actualiza también el data-quantity del botón hermano
+        $(document).off('click.fb2b-step', '.fb2b-step-btn').on('click.fb2b-step','.fb2b-step-btn',function(){
             var $b=$(this), step=parseInt($b.data('step'),10)||0,
                 $i=$b.siblings('.fb2b-qty-input'),
                 v=(parseInt($i.val(),10)||1)+step;
-            $i.val(v<1?1:v);
+            v = v<1?1:v;
+            $i.val(v);
+            var $btn = $i.closest('td').find('.fb2b-add-btn');
+            if ( !$btn.length ) $btn = $b.closest('td').find('.fb2b-add-btn');
+            if ( $btn.length ) $btn.attr('data-quantity', v);
         });
-        // Saneado del input
-        $(document).on('change blur','.fb2b-qty-input',function(){
-            var v=parseInt($(this).val(),10);
-            $(this).val(isNaN(v)||v<1?1:v);
+        // Saneado del input y sincronizar el data-quantity para teclado/cambios manuales
+        $(document).off('change.fb2b-input blur.fb2b-input', '.fb2b-qty-input').on('change.fb2b-input blur.fb2b-input','.fb2b-qty-input',function(){
+            var $i = $(this);
+            var v=parseInt($i.val(),10);
+            v = isNaN(v)||v<1?1:v;
+            $i.val(v);
+            var $btn = $i.closest('td').find('.fb2b-add-btn');
+            if ( !$btn.length ) $btn = $i.parent().siblings('.fb2b-add-btn');
+            if ( $btn.length ) $btn.attr('data-quantity', v);
         });
-        // Antes del clic, copiar qty al data-quantity del botón
-        $(document).on('click','.fb2b-add-btn',function(){
+        // Antes del clic (desktop/touch/pointer), copiar qty al data-quantity del botón
+        $(document).off('mousedown.fb2b-add touchstart.fb2b-add pointerdown.fb2b-add', '.fb2b-add-btn').on('mousedown.fb2b-add touchstart.fb2b-add pointerdown.fb2b-add','.fb2b-add-btn',function(){
             var $b=$(this),
                 qty=parseInt($b.siblings('.fb2b-stepper').find('.fb2b-qty-input').val(),10)||1;
             $b.attr('data-quantity',qty);
         });
+        // Respaldo: al hacer click también sincronizamos (por compatibilidad)
+        $(document).off('click.fb2b-add', '.fb2b-add-btn').on('click.fb2b-add','.fb2b-add-btn',function(){
+            var $b=$(this),
+                qty=parseInt($b.attr('data-quantity'),10) || (parseInt($b.siblings('.fb2b-stepper').find('.fb2b-qty-input').val(),10)||1);
+            $b.attr('data-quantity',qty);
+        });
         // Toast en éxito y error
-        $(document.body).on('added_to_cart',function(e,frag,hash,$btn){
+        $(document.body).off('added_to_cart.fbpi wc_add_to_cart_error.fbpi').on('added_to_cart.fbpi',function(e,frag,hash,$btn){
             var q=($btn&&$btn.attr('data-quantity'))||1;
             fbpiToast('Aggiunto al carrello ('+q+' pz.)');
         });
-        $(document.body).on('wc_add_to_cart_error',function(){
+        $(document.body).on('wc_add_to_cart_error.fbpi',function(){
             fbpiToast("Errore: impossibile aggiungere al carrello",true);
         });
         function fbpiToast(msg,err){
